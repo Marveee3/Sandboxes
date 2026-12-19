@@ -1,0 +1,7 @@
+
+# Brud Code workspace history
+.brud/
+
+# Editor / OS
+.vscode/
+.DS_Store
