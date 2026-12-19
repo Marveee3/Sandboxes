@@ -20305,17 +20305,16 @@ window.onload = function() {
 	// Get context
 	ctx = gameCanvas.getContext("2d");
 	if (window.innerWidth < 700) {
-		var newWidth = Math.ceil(window.innerWidth / pixelSize) * pixelSize;
-		var newHeight = Math.ceil(window.innerHeight*0.6 / pixelSize) * pixelSize;
+		var newWidth  = Math.floor(window.innerWidth / pixelSize) * pixelSize;
+		var newHeight = Math.floor((window.innerHeight - 170) / pixelSize) * pixelSize;
 	}
 	else {
-		var newWidth  = Math.ceil(window.innerWidth*0.9 / pixelSize) * pixelSize;
-		var newHeight = Math.ceil(window.innerHeight*0.675 / pixelSize) * pixelSize;
+		var newWidth  = Math.floor(window.innerWidth / pixelSize) * pixelSize;
+		var newHeight = Math.ceil(window.innerHeight*0.855 / pixelSize) * pixelSize;
 	}
 	// If the new width is greater than 1000, set it to 1000
 	if (newWidth > 1000) { newWidth = 1000; }
 	// If we are on a desktop and the new height is greater than 500, set it to 500
-	if (window.innerWidth > 1000 && newHeight > 500) { newHeight = 500; }
 	if (!settings.bgimg) canvas.style.backgroundColor = settings.bg||"#000000";
 
 	autoResizeCanvas = function(clear, ratio) {
@@ -20323,27 +20322,22 @@ window.onload = function() {
 		if (window.innerWidth < 700) {
 			pixelSize--;
 		}
-		if (window.innerWidth < 700) {
-			var newWidth = Math.ceil(window.innerWidth / pixelSize) * pixelSize;
-			var newHeight = Math.ceil(window.innerHeight*0.6 / pixelSize) * pixelSize;
-		}
-		else {
-			var newWidth  = Math.ceil(window.innerWidth*0.9 / pixelSize) * pixelSize;
-			var newHeight = Math.ceil(window.innerHeight*0.675 / pixelSize) * pixelSize;
-		}
-		// If the new width is greater than 1000, set it to 1000
-		if (newWidth > 1002) { newWidth = 1002; }
-		// If we are on a desktop and the new height is greater than 500, set it to 500
-		if (window.innerWidth > 1000 && newHeight > 500) { newHeight = 500; }
+		pixelSize = Math.max(1, pixelSize);
 
-		// newHeight -= newHeight % pixelSize;
-		// newWidth -= newWidth % pixelSize;
+		// Используем реально доступное место, а не фиксированные 0.8/0.85.
+		var underDiv = document.getElementById("underDiv");
+		var underHeight = (underDiv && underDiv.offsetHeight > 0) ? underDiv.offsetHeight : 170;
+		// 12px — с запасом на рамку canvasDiv и его границы.
+		var availableWidth = Math.max(pixelSize, window.innerWidth - 8);
+		var availableHeight = Math.max(pixelSize * 10, window.innerHeight - underHeight - 12);
+
+		var newWidth = Math.floor(availableWidth / pixelSize) * pixelSize;
+		var newHeight = Math.floor(availableHeight / pixelSize) * pixelSize;
 
 		document.getElementById("gameDiv").classList.remove("gameDiv-wide");
 		if (settings.pixelsize && settings.pixelsize.toString().slice(-1) === "w") {
-			// resizeCanvas(window.innerHeight/1.5,window.innerWidth-10,pixelSize);
-			newHeight = window.innerHeight/1.6;
-			newWidth = window.innerWidth-10;
+			newHeight = availableHeight;
+			newWidth = availableWidth;
 			document.getElementById("gameDiv").classList.add("gameDiv-wide");
 		}
 
@@ -20356,7 +20350,7 @@ window.onload = function() {
 			}
 		}
 
-		resizeCanvas(newHeight,newWidth,pixelSize,clear);
+		resizeCanvas(newHeight, newWidth, pixelSize, clear);
 	}
 	autoResizeRatio = function(height, width) {
 		autoResizeCanvas(undefined, width/height)
@@ -20837,15 +20831,17 @@ window.onload = function() {
 			</div>
 			<nav id="extraInfo"><small id="extraLinks"></small></nav>
 			<script>
-				// version check
-				if (!settings["lastversion"] || settings["lastversion"]!==currentversion) {
-					document.getElementById("changelogButton").insertAdjacentHTML("beforeend",`<span style="color:red">(NEW)</span>`);
-				}
-				document.getElementById("changelogButton").addEventListener("click", function() {
-					document.getElementById("changelogButton").innerText = lang["gui.changelogButton"] || "Changelog";
-					document.getElementById("changelogButton").innerText = langKey("gui.changelogButton","Changelog")
-					setSetting("lastversion",currentversion);
-				});
+					// version check (changelogButton отсутствует в standalone-режиме)
+					var changelogButton = document.getElementById("changelogButton");
+					if (changelogButton) {
+						if (!settings["lastversion"] || settings["lastversion"] !== currentversion) {
+							changelogButton.insertAdjacentHTML("beforeend", `<span style="color:red">(NEW)</span>`);
+						}
+						changelogButton.addEventListener("click", function() {
+							changelogButton.innerText = langKey("gui.changelogButton", "Changelog");
+							setSetting("lastversion", currentversion);
+						});
+					}
 				// wiki clicked check
 				/*if (!settings["clickedwiki"]) {
 					document.getElementById("wikiButton").insertAdjacentHTML("beforeend",`<span style="color:red">(NEW)</span>`);
@@ -21182,7 +21178,7 @@ window.onload = function() {
 					else if (qual === "title") e.title = lang[key];
 				}
 				else {
-					console.log(langCode+" Invalid GUI Element '"+id+"'");
+					// Ключ без DOM-элемента может использоваться программно через langKey().
 				}
 			}
 		}
