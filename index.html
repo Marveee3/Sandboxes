@@ -39,7 +39,6 @@
 	<!-- Favicons, manifest, and external R74n links removed for Pikabu Games distribution -->
 	<meta name="theme-color" content="#000000">
 
-	<!-- OpenGraph and Twitter metadata removed for Pikabu Games distribution -->
 
 	<script> // versioning info
 		currentversion = "1.13.2";
@@ -14004,24 +14003,12 @@ SEEDRISE: function(pixel) {
 };
 elements.acid_gas.ignore = elements.acid.ignore;
 
-// Discord port detection removed for Pikabu Games distribution
 
 // standalone glow.js
 if (standalone) {
 	var script = document.createElement('script');
 	script.src = "mods/glow.js";
 	document.head.appendChild(script);
-	if (standaloneType === "steam") {
-		var script = document.createElement('script');
-		script.src = "mods/steam_port.js";
-		document.head.appendChild(script);
-	}
-	else if (standaloneType === "discord") {
-		var script = document.createElement('script');
-		script.src = "mods/discord_port.js";
-		document.head.appendChild(script);
-	}
-
 	document.documentElement.classList.add("standalone");
 }
 
@@ -14570,7 +14557,7 @@ function langKey(key,fallback,template) {
 			}
 		}
 		if (standalone && settings.pixelsize === undefined) {
-			settings.pixelsize = standaloneType === "steam" ? "7w" : "6w";
+			settings.pixelsize = "6w";
 		}
 		// If the screen size is under 768px, set pixelSize to 5, otherwise 6
 		pixelSize = parseInt(settings.pixelsize) || 6;
@@ -14635,7 +14622,6 @@ function langKey(key,fallback,template) {
 		function deletePixel(x,y) {
 			// remove pixelMap[x][y] from currentPixels
 			let pixel = pixelMap[x][y];
-			let i = currentPixels.indexOf(pixel);
 			// if (i !== -1) currentPixels.splice(i,1);
 			// if (i !== -1) currentPixels.splice(currentPixels.indexOf(pixel),1);
 			if (pixel) {
@@ -16874,7 +16860,7 @@ behaviorRules = {
 		function shuffleArray(array) {
 			for (let i = array.length - 1; i > 0; i--) {
 				const j = Math.floor(Math.random() * (i + 1));
-				[array[i], array[j]] = [array[j], array[i]];
+				const temp = array[i]; array[i] = array[j]; array[j] = temp;
 			}
 		}
 		const checkForEmptyPixels = function(x,y) {
@@ -17010,19 +16996,23 @@ behaviorRules = {
 				})
 			}
 		}
+		var tickPixelBuffer = [];
 		function tickPixels() {
 			ticktemp = {};
 
-			var newCurrentPixels = [...currentPixels];
-			shuffleArray(newCurrentPixels);
+			tickPixelBuffer.length = currentPixels.length;
+			for (let i = 0; i < currentPixels.length; i++) {
+				tickPixelBuffer[i] = currentPixels[i];
+			}
+			shuffleArray(tickPixelBuffer);
 			if (hasUpdateOrder) {
-				newCurrentPixels.sort((a, b) => {
+				tickPixelBuffer.sort((a, b) => {
 					return (elements[a.element].updateOrder || 0) - (elements[b.element].updateOrder || 0)
 				})
 			}
 
-			for (let i = 0; i < newCurrentPixels.length; i++) {
-				const pixel = newCurrentPixels[i];
+			for (let i = 0; i < tickPixelBuffer.length; i++) {
+				const pixel = tickPixelBuffer[i];
 				const info = elements[pixel.element];
 				if (pixel.skip === true) continue;
 				if (pixel.del === true) continue;
@@ -18111,7 +18101,7 @@ behaviorRules = {
 		function createElementButton(element) {
 			var button = document.createElement("button");
 			// if the element has the attribute "name", use that as the button's text, otherwise use the element with underscores replaced by spaces
-			var name = elements[element].name || element;
+			var name = lang[element] || elements[element].name || element;
 			var str = elemTitleCase(name);
 			button.innerText = str;
 			//set attribute of element to the element
@@ -18485,7 +18475,7 @@ behaviorRules = {
 					// add to newtext a span with the element's name and its onclick to showInfo(element)
 					if (element=="pixels" || element=="itself") { newtext += element+", "}
 					else if (!elements[element]) { continue }
-					else { newtext += "<span class='infoLink' onclick='showInfo(\""+element+"\")'>"+(elements[element].name || element).toUpperCase().replace(/_/g," ")+"</span>, ";}
+					else { newtext += "<span class='infoLink' onclick='showInfo(\""+element+"\")'>"+(lang[element] || elements[element].name || element).toUpperCase().replace(/_/g," ")+"</span>, ";}
 				}
 				// remove the last comma and space
 				newtext = newtext.substring(0, newtext.length-2);
@@ -18495,7 +18485,7 @@ behaviorRules = {
 				if (l === null) { return "air" }
 				if (l === undefined) { return "[???]" }
 				if (l=="pixels" || l=="[???]" || l=="itself") {return l}
-				else {return "<span class='infoLink' onclick='showInfo(\""+l+"\")'>"+l.toUpperCase().replace(/_/g," ")+"</span>";}
+				else {var linkName = ({all:"Все",undiscovered:"Неоткрытые",discovered:"Открытые",hidden:"Скрытые"}[l] || lang[l] || (elements[l] && elements[l].name) || l); return "<span class='infoLink' onclick='showInfo(\""+l+"\")'>"+linkName.toUpperCase().replace(/_/g," ")+"</span>";}
 			}
 		}
 function showInfo(element,back=false) { // this is such a mess please don't look at it
@@ -18518,10 +18508,10 @@ function showInfo(element,back=false) { // this is such a mess please don't look
 			infoTitle.innerHTML = info.name || element.replace(/_/g," ");
 			infoTitle.innerHTML = infoTitle.innerHTML.replace(/\w\S*/g, function(txt){return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();});
 			infoText.innerHTML = "";
-			if (info.hidden && !settings.unlocked[element]) { infoText.innerHTML += "\nYou haven't discovered this yet.\n" }
+			if (info.hidden && !settings.unlocked[element]) { infoText.innerHTML += "\nВы ещё не открыли этот элемент.\n" }
 			if (info.color) {
 				if (!(info.color instanceof Array)) {
-					infoText.innerHTML += "\nColor: <span style='background-color:"+info.color+"'>	 </span>";
+					infoText.innerHTML += "\nЦвет: <span style='background-color:"+info.color+"'>	 </span>";
 				}
 				else {
 					//gradient
@@ -18531,7 +18521,7 @@ function showInfo(element,back=false) { // this is such a mess please don't look
 						gradientString += ", "+gradient[i]+" "+(i*100/gradient.length)+"%";
 					}
 					gradientString += ")";
-					infoText.innerHTML += "\nColor: <span style='background:"+gradientString+"'>	 </span>";
+					infoText.innerHTML += "\nЦвет: <span style='background:"+gradientString+"'>	 </span>";
 				}
 			}
 			if (info.desc) {
@@ -18606,48 +18596,48 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 		swaps = swaps.filter(function(item, pos) {return swaps.indexOf(item) == pos;});
 		creates = creates.filter(function(item, pos) {return creates.indexOf(item) == pos;});
 		sticks = sticks.filter(function(item, pos) {return sticks.indexOf(item) == pos;});
-		if ((info.category == "tools" || info.category == "edit" || info.tool) && !info.canPlace) { infoText.innerHTML += "\nTool."}
+		if ((info.category == "tools" || info.category == "edit" || info.tool) && !info.canPlace) { infoText.innerHTML += "\nИнструмент."}
 		else {
-			if (!moves && info.behavior) { infoText.innerHTML += "\nStationary."; }
-			if (info.category) { infoText.innerHTML += "\nCategory: "+infoLink(info.category)+"."; }
-		if (info.noMix) { infoText.innerHTML += "\nWon't mix without Shift."; }
-		if (info.conduct) { infoText.innerHTML += "\nConducts electricity."; }
-		if (swaps.length > 0) { infoText.innerHTML += "\nMoves through "+infoLink(swaps)+"."; }
-		if (creates.length > 0) { infoText.innerHTML += "\nMakes "+infoLink(creates)+"."; }
-		if (clones) { infoText.innerHTML += "\nClones self." }
-		if (deletes.length > 0) { infoText.innerHTML += "\nDeletes "+infoLink(deletes)+"."; }
-		if (heats) { infoText.innerHTML += "\nHeats pixels." }
-		if (cools) { infoText.innerHTML += "\nCools pixels." }
-		if (sticks.length > 0) { infoText.innerHTML += "\nSticks to "+infoLink(sticks)+"."; }
-		if (explodes) { infoText.innerHTML += "\nExplodes." }
-		if (info.hardness >= 1) { infoText.innerHTML += "\nUnbreakable." }
-		if (settings["unhide"]!==1 && info.hidden) { infoText.innerHTML += "\nHidden by default."; }
-		if (info.density != undefined) { infoText.innerHTML += "\nDensity: "+formatDensity(info.density)+"."; }
+			if (!moves && info.behavior) { infoText.innerHTML += "\nНеподвижен."; }
+			if (info.category) { infoText.innerHTML += "\nКатегория: "+infoLink(info.category)+"."; }
+		if (info.noMix) { infoText.innerHTML += "\nНе смешивается без Shift."; }
+		if (info.conduct) { infoText.innerHTML += "\nПроводит электричество."; }
+		if (swaps.length > 0) { infoText.innerHTML += "\nПеремещается сквозь "+infoLink(swaps)+"."; }
+		if (creates.length > 0) { infoText.innerHTML += "\nСоздаёт "+infoLink(creates)+"."; }
+		if (clones) { infoText.innerHTML += "\nКлонирует себя." }
+		if (deletes.length > 0) { infoText.innerHTML += "\nУдаляет "+infoLink(deletes)+"."; }
+		if (heats) { infoText.innerHTML += "\nНагревает частицы." }
+		if (cools) { infoText.innerHTML += "\nОхлаждает частицы." }
+		if (sticks.length > 0) { infoText.innerHTML += "\nПрилипает к "+infoLink(sticks)+"."; }
+		if (explodes) { infoText.innerHTML += "\nВзрывается." }
+		if (info.hardness >= 1) { infoText.innerHTML += "\nНеразрушим." }
+		if (settings["unhide"]!==1 && info.hidden) { infoText.innerHTML += "\nСкрыт по умолчанию."; }
+		if (info.density != undefined) { infoText.innerHTML += "\nПлотность: "+formatDensity(info.density)+"."; }
 		if (info.tempHigh != undefined) {
-			infoText.innerHTML += "\nTurns into "+infoLink(info.stateHigh)+" above "+formatTemp(info.tempHigh)+".";
+			infoText.innerHTML += "\nПревращается в "+infoLink(info.stateHigh)+" при температуре выше "+formatTemp(info.tempHigh)+".";
 		}
 		if (info.tempLow != undefined) {
-			infoText.innerHTML += "\nTurns into "+infoLink(info.stateLow)+" below "+formatTemp(info.tempLow)+".";
+			infoText.innerHTML += "\nПревращается в "+infoLink(info.stateLow)+" при температуре ниже "+formatTemp(info.tempLow)+".";
 		}
 		if (info.breakInto === null) {
-			infoText.innerHTML += "\nDisappears when broken.";
+			infoText.innerHTML += "\nИсчезает при разрушении.";
 		}
 		else if (info.breakInto != undefined) {
-			infoText.innerHTML += "\nBreaks into "+infoLink(info.breakInto)+".";
+			infoText.innerHTML += "\nПри разрушении превращается в "+infoLink(info.breakInto)+".";
 		}
 		else if (info.breakIntoColor != undefined) {
-			infoText.innerHTML += "\nChanges color when broken.";
+			infoText.innerHTML += "\nМеняет цвет при разрушении.";
 		}
-		if (info.burn != undefined) { infoText.innerHTML += "\nFlammability: "+info.burn+"%."; }
+		if (info.burn != undefined) { infoText.innerHTML += "\nВоспламеняемость: "+info.burn+"%."; }
 		if (info.burnTime != undefined) {
-			infoText.innerHTML += "\nBurns for "+info.burnTime+" tick";
+			infoText.innerHTML += "\nГорит в течение "+info.burnTime+" tick";
 			if (info.burnTime != 1) { infoText.innerHTML += "s"; }
 			infoText.innerHTML += ".";
 		}
-		if (info.burnInto) { infoText.innerHTML += "\nBurns into "+infoLink(info.burnInto)+"."; }
+		if (info.burnInto) { infoText.innerHTML += "\nПри горении превращается в "+infoLink(info.burnInto)+"."; }
 		if (info.fireColor) {
 			if (!(info.fireColor instanceof Array)) {
-				infoText.innerHTML += "\nFlame Color: <span style='background-color:"+info.fireColor+"'>	 </span>";
+				infoText.innerHTML += "\nFlame Цвет: <span style='background-color:"+info.fireColor+"'>	 </span>";
 			}
 			else {
 				//gradient
@@ -18657,30 +18647,30 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 					gradientString += ", "+gradient[i]+" "+(i*100/gradient.length)+"%";
 				}
 				gradientString += ")";
-				infoText.innerHTML += "\nFlame Color: <span style='background:"+gradientString+"'>	 </span>";
+				infoText.innerHTML += "\nFlame Цвет: <span style='background:"+gradientString+"'>	 </span>";
 			}
 		}
 		if (info.stain) {
-			if (info.stain < 0) { infoText.innerHTML += "\nCleans stains."; }
-			else { infoText.innerHTML += "\nStains solids."; }
+			if (info.stain < 0) { infoText.innerHTML += "\nОчищает от пятен."; }
+			else { infoText.innerHTML += "\nОставляет пятна на твёрдых телах."; }
 		}
-		if (info.customColor) { infoText.innerHTML += "\nColor is customizable."; }
+		if (info.customColor) { infoText.innerHTML += "\nЦвет можно настроить."; }
 		}
 
 		if (info.reactions) {
-			infoText.innerHTML += "\nReacts with " + infoLink(Object.keys(info.reactions)) + ".";
+			infoText.innerHTML += "\nВступает в реакцию с " + infoLink(Object.keys(info.reactions)) + ".";
 		}
 		if (info.related) {
 			infoText.innerHTML += "\n\n";
 			var related = info.related;
 			if (typeof related == "string") {related = [related];}
-			infoText.innerHTML += "See Also: "+infoLink(related)+".";
+			infoText.innerHTML += "См. также: "+infoLink(related)+".";
 		}
 		if (info.alias) {
 			infoText.innerHTML += "\n\n";
 			var alias = info.alias;
 			if (typeof alias == "string") {alias = [alias];}
-			infoText.innerHTML += "Also known as "+alias.join(", ").toUpperCase()+".";
+			infoText.innerHTML += "Также известен как "+alias.join(", ").toUpperCase()+".";
 		}
 	}
 	else if (categoryList.indexOf(element) !== -1) {
@@ -18693,7 +18683,7 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 				matchingCategory.push(e);
 			}
 		}
-		infoText.innerHTML = "\nCategory of "+matchingCategory.length+".\n\n";
+		infoText.innerHTML = "\nКоличество элементов в категории:"+matchingCategory.length+".\n\n";
 		// infoLink of each item in matchingCategory on new lines
 		var temptext = "";
 		for (var i = 0; i < matchingCategory.length; i++) {
@@ -18702,7 +18692,7 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 		infoText.innerHTML += temptext;
 	}
 	else if (element.indexOf(",") !== -1) {
-		infoTitle.innerHTML = "Lookup";
+		infoTitle.innerHTML = "Поиск";
 		// split by , and add an infoLink of each to infoText.innerHTML
 		var split = element.split(",");
 		var temptext = "";
@@ -18713,7 +18703,7 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 		infoSearch.value = "";
 	}
 	else if (element === "") {
-		infoTitle.innerHTML = "Browse";
+		infoTitle.innerHTML = "Обзор";
 		infoText.innerHTML = "\n"+infoLink("all")+" • "+infoLink("undiscovered")+" • "+infoLink("discovered")+"\n\n";
 		var temptext = "";
 		for (var i = 0; i < categoryList.length; i++) {
@@ -18722,7 +18712,7 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 		infoText.innerHTML += temptext+infoLink("hidden");
 	}
 	else if (element === "undiscovered") {
-		infoTitle.innerHTML = "Undiscovered";
+		infoTitle.innerHTML = "Неоткрытые";
 		var temptext = "";
 		var n = 0;
 		for (e in elements) {
@@ -18734,11 +18724,11 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 		// sort temptext lines alphabetically
 		temptext = temptext.split("\n"); temptext.sort(); temptext = temptext.join("\n");
 		infoTitle.innerHTML += " ("+n+")";
-		if (temptext === "") { temptext = "You discovered everything!"; }
+		if (temptext === "") { temptext = "Вы открыли всё!"; }
 		infoText.innerHTML = temptext;
 	}
 	else if (element === "all") {
-		infoTitle.innerHTML = "All ("+elementCount+")";
+		infoTitle.innerHTML = "Все ("+elementCount+")";
 		var temptext = "";
 		for (e in elements) { temptext += infoLink(e) + "\n"; }
 		// sort temptext lines alphabetically
@@ -18746,7 +18736,7 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 		infoText.innerHTML = temptext;
 	}
 	else if (element === "discovered") {
-		infoTitle.innerHTML = "Discovered";
+		infoTitle.innerHTML = "Открытые";
 		var temptext = "";
 		var n = 0;
 		for (e in elements) {
@@ -18761,19 +18751,19 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 		infoText.innerHTML = temptext;
 	}
 	else if (element === "hidden") {
-		infoTitle.innerHTML = "Hidden ("+hiddenCount+")";
+		infoTitle.innerHTML = "Скрытые ("+hiddenCount+")";
 		var temptext = "";
 		for (e in elements) {
 			if (elements[e].hidden) { temptext += infoLink(e) + "\n"; }
 		}
 		// sort temptext lines alphabetically
 		temptext = temptext.split("\n"); temptext.sort(); temptext = temptext.join("\n");
-		if (temptext === "") { temptext = "You discovered everything!"; }
+		if (temptext === "") { temptext = "Вы открыли всё!"; }
 		infoText.innerHTML = temptext;
 	}
 	else if (element === "air") {
-		infoTitle.innerHTML = "Air";
-		infoText.innerHTML = "\nColor: <span>	 </span>\nCategory: "+infoLink("gases")+".\nDensity: "+formatDensity(airDensity)+"."
+		infoTitle.innerHTML = "Воздух";
+		infoText.innerHTML = "\nЦвет: <span>	 </span>\nКатегория: "+infoLink("gases")+".\nПлотность: "+formatDensity(airDensity)+"."
 	}
 	else {
 		infoTitle.innerHTML = "";
@@ -18952,12 +18942,6 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 		}
 
 		function saveMenuOptions(item) {
-			if (item.workshop && standalone && !item.localFile) {
-				return `
-				<span class="saveSlotOptions">
-					<span onclick="handleWorkshopAddClick(this);" data-workshop="${item.workshop}" class="saveOption saveOptionSave">${langKey("gui.saves.add","Add")}</span>
-				</span>`
-			}
 			if (item.url && !item.localFile) {
 				const url = item.url.replace(/"/g, "%22");
 				return `
@@ -18967,28 +18951,12 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 			}
 			if (item.localFile && standalone) {
 				const filename = (item.filename || item.name).replace(/"/g,"");
-				if (item.workshop) {
-					if (item.published) {
-						return `
-						<span class="saveSlotOptions">
-							<span onclick="loadSaveFile(this.getAttribute('data-filename'))" data-filename="${filename}" class="saveOption saveOptionLoad">${langKey("gui.saves.load","Load")}</span>
-							<span ${currentSaveData.filename !== item.filename ? "disabled=true" : ""} onclick="if (!this.getAttribute('disabled')) {overwriteSaveFile(this.getAttribute('data-filename'))} else {mustBeLoaded('overwrite')}" data-filename="${filename}" class="saveOption saveOptionSave">${langKey("gui.saves.save","Save")}</span>
-							<span onclick="unpublishSaveFile(this.getAttribute('data-filename'), this.getAttribute('data-workshop'))" data-filename="${filename}" data-workshop="${item.workshop}" class="saveOption saveOptionClear">${langKey("gui.saves.unpublish","UnPublish")}</span>
-							<span ${currentSaveData.filename !== item.filename ? "disabled=true" : ""} onclick="if (!this.getAttribute('disabled')) {republishSaveFile(this.getAttribute('data-filename'), this.getAttribute('data-workshop'))} else {mustBeLoaded('publish')}" data-filename="${filename}" data-workshop="${item.workshop}" class="saveOption saveOptionSave">${langKey("gui.saves.republish","RePublish")}</span>
-						</span>`
-					}
-					return `
-					<span class="saveSlotOptions">
-						<span onclick="loadWorkshop(this.getAttribute('data-workshop'), this.getAttribute('data-filename'))" data-filename="${filename}" data-workshop="${item.workshop}" class="saveOption saveOptionLoad">${langKey("gui.saves.load","Load")}</span>
-						<span onclick="deleteWorkshop(this.getAttribute('data-workshop'), this.getAttribute('data-filename'))" data-filename="${filename}" data-workshop="${item.workshop}" class="saveOption saveOptionClear">${langKey("gui.saves.delete","Delete")}</span>
-					</span>`
-				}
+
 				return `
 				<span class="saveSlotOptions">
 					<span onclick="loadSaveFile(this.getAttribute('data-filename'))" data-filename="${filename}" class="saveOption saveOptionLoad">${langKey("gui.saves.load","Load")}</span>
 					<span ${currentSaveData.filename !== item.filename ? "disabled=true" : ""} onclick="if (!this.getAttribute('disabled')) {overwriteSaveFile(this.getAttribute('data-filename'))} else {mustBeLoaded('overwrite')}" data-filename="${filename}" class="saveOption saveOptionSave">${langKey("gui.saves.save","Save")}</span>
 					<span onclick="deleteSaveFile(this.getAttribute('data-filename'))" data-filename="${filename}" class="saveOption saveOptionClear">${langKey("gui.saves.delete","Delete")}</span>
-					<span ${currentSaveData.filename !== item.filename ? "disabled=true" : ""} onclick="if (!this.getAttribute('disabled')) {publishSaveFile(this.getAttribute('data-filename'))} else {mustBeLoaded('publish')}" data-filename="${filename}" class="saveOption saveOptionSave">${langKey("gui.saves.publish","Publish")}</span>
 				</span>`
 			}
 
@@ -19071,117 +19039,6 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 
 			document.getElementById("saveFeaturedList").setAttribute("done","true");
 		}
-		async function getDiscordSaves(clear) {
-			return; // Pikabu: discord saves disabled
-			const saveDiscordList = document.getElementById("saveDiscordList");
-			if (clear) {
-				saveDiscordList.setAttribute("data-page","1");
-				saveDiscordList.removeAttribute("data-done");
-			}
-			else if (saveDiscordList.getAttribute("data-done")) return;
-			const discordSearch = document.getElementById("discordSearch");
-			let search = discordSearch.value.trim() || undefined;
-			const discordFilter = document.getElementById("discordFilter");
-			let tag = discordFilter.value || undefined;
-			let page = parseInt(saveDiscordList.getAttribute("data-page")) || 1;
-			let sort = "likesDesc";
-			if (tag === "Recent") {
-				sort = "newest";
-				tag = undefined;
-			}
-			else if (tag === "Popular") {
-				sort = "likesDesc";
-				tag = undefined;
-			}
-			saveDiscordList.setAttribute("data-page",page.toString());
-
-			let url = (standaloneType === "discord" ? "/.proxy/api" : "https://sandboxels.live/browser/api") + "/threads?limit=10&";
-			url += "page="+page+"&";
-			if (sort) url += "sort="+sort+"&";
-			if (tag) url += "tags="+tag+"&";
-			if (search) url += "search="+search+"&";
-			url = url.substring(0,url.length-1);
-
-			let saveItems = [];
-
-			let response;
-			let json;
-			try {
-				response = await fetch(url, { method: 'GET' });
-				json = await response.json();
-			}
-			catch (e) {
-				saveDiscordList.innerText = "ERROR: Could not connect";
-				return;
-			}
-
-			if (json.threads.length) {
-				saveDiscordList.setAttribute("data-page",page + 1);
-			}
-			else {
-				saveDiscordList.setAttribute("data-done","true");
-			}
-
-			json.threads.forEach((item) => {
-				if (!item) return;
-				if (!tag && !search && sort !== "newest" && item.tags && item.tags.includes("Modded")) {
-					return;
-				}
-				saveItems.push({
-					name: item.name,
-					time: item.timestamp,
-					tags: (item.tags && item.tags[0]) ? item.tags : undefined,
-					modded: item.tags && item.tags.includes("Modded"),
-					url: item.saveURL,
-					viewLink: item.link,
-					author: item.author,
-					image: "https://sandboxels.live/browser/api/images/"+item.id
-				})
-			});
-
-			displaySavesList("saveDiscordList", saveItems, clear);
-			window.isLoadingDiscord = false;
-		}
-		function showDiscordSaves() {
-			return; // Pikabu: discord saves disabled
-			const discordFilter = document.getElementById("discordFilter");
-			if (!discordFilter.getAttribute("data-loaded")) {
-				for (let tagID in saveTags) {
-					let tagName = tagID == "6" ? "Cooking" : saveTags[tagID];
-					tagID = parseInt(tagID);
-					if (tagID === 10 || tagID === 13 || tagID === 14) continue;
-					discordFilter.insertAdjacentHTML("beforeend",
-						`<option value="${tagName}">${tagName}</option>`
-					);
-				}
-				discordFilter.setAttribute("data-loaded", "true");
-			}
-
-			getDiscordSaves(true);
-		}
-
-		function handleDiscordScroll(elem) {
-			if (elem.scrollTop >= (elem.scrollHeight - elem.offsetHeight - 100)) {
-				if (window.isLoadingDiscord) return;
-				window.isLoadingDiscord = true;
-
-				// const saveDiscordList = document.getElementById("saveDiscordList");
-				// let page = parseInt(saveDiscordList.getAttribute("data-page")) + 1;
-				// saveDiscordList.setAttribute("data-page",page.toString());
-
-				getDiscordSaves();
-			}
-		}
-		window.discordSearchTimeout = null;
-		window.discordSearchChange = function() {
-			if (discordSearchTimeout) clearTimeout(discordSearchTimeout);
-
-			discordSearchTimeout = setTimeout(discordSearchComplete, 500);
-		}
-		window.discordSearchComplete = function() {
-			showDiscordSaves();
-		}
-
 		function displaySavesList(elemid,data,clear) {
 			var saveList = document.getElementById(elemid);
 			if (clear) saveList.innerHTML = "";
@@ -19227,21 +19084,9 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 					let link = document.createElement("a");
 					link.innerText = "View";
 					link.className = "texticon";
-					if (standalone && item.workshop) {
-						link.setAttribute("href",item.viewLink || item.url);
-						link.setAttribute("target","_blank");
-						link.addEventListener("click", (e)=>{
-							e.preventDefault();
-							window.viewWorkshop(item.workshop);
-							return false;
-						})
-						link.setAttribute("title","Open Workshop");
-					}
-					else {
-						link.setAttribute("href",item.viewLink || item.url);
-						link.setAttribute("target","_blank");
-						link.setAttribute("title","Open external link");
-					}
+					link.setAttribute("href",item.viewLink || item.url);
+					link.setAttribute("target","_blank");
+					link.setAttribute("title","Open external link");
 					nameSpan.insertAdjacentText("beforeend", " ")
 					nameSpan.appendChild(link);
 				}
@@ -19341,16 +19186,7 @@ for (var k = 0; k < b0.split(" AND ").length; k++) {
 			enabledTags.forEach((tagElem) => {
 				config.tags.push(parseInt(tagElem.getAttribute("data-tag")));
 			})
-			if (standaloneType === "steam") {
-				if (savingState.overwrite) {
-					overwriteSaveFileConfirm(savingState.overwrite,generateSave(undefined,config))
-				}
-				else {
-					writeSaveFile(generateSave(undefined,config));
-				}
-				closeMenu();
-			}
-			else if (savingState.slot) {
+			if (savingState.slot) {
 				// save stringified generateSave() to localStorage SandboxelsSaves/i
 				localStorage.setItem("SandboxelsSaves/"+savingState.slot, JSON.stringify(generateSave(undefined,config)));
 				closeMenu();
@@ -20732,7 +20568,7 @@ window.onload = function() {
 		}
 	}
 
-	if (location.ancestorOrigins && location.ancestorOrigins[0] && standaloneType !== "discord" && location.hostname !== "neal.fun") {
+	if (location.ancestorOrigins && location.ancestorOrigins[0] && location.hostname !== "neal.fun") {
 		//lol
 		var origin = location.ancestorOrigins[0];
 		if (origin.indexOf("game") !== -1 || origin.indexOf("browser") !== -1 || origin.indexOf("yizhif") !== -1 || origin.indexOf(".io") !== -1) {
@@ -20752,10 +20588,6 @@ window.onload = function() {
 		lastSaveJSON = json;
 		loadSave(json,3,3)
 	}
-	else if (urlParams.has("discord")) {
-		let saveID = parseInt(urlParams.get("discord"));
-		if (false) loadSaveURL("about:blank"); // Pikabu: ?discord= disabled
-	}
 	let tempMods = localStorage.getItem("SandboxelsTempMods");
 	if (tempMods) {
 		JSON.parse(tempMods).forEach((mod) => {
@@ -20768,6 +20600,7 @@ window.onload = function() {
 	</script>
 	<link rel="stylesheet" type="text/css" href="style.css?nocache=4">
 	<link rel="stylesheet" type="text/css" href="pikabu.css">
+<style>.extraInfo-right{display:none!important}</style>
 </head>
 
 <body>
@@ -20850,21 +20683,7 @@ window.onload = function() {
 					document.getElementById("wikiButton").innerHTML = "Wiki";
 					setSetting("clickedwiki",true);
 				});*/
-				var socials = {
-					"<span style='color:#1DA1F2'>Twitter</span>": "https://x.com/intent/follow?source=followbutton&variant=1.0&screen_name=R74nCom",
-					"<span style='color:#FF5700'>Reddit</span>": "https://reddit.com/r/Sandboxels",
-					"<span style='color:#208BFE'>Bluesky</span>": "https://bsky.app/profile/r74n.com",
-					"<span style='color:#00f2ea'>Tik</span><span style='color:#ff0050'>Tok</span>": "https://tiktok.com/@r74n.com",
-					"<span style='color:#ff0055'>Instagram</span>": "https://www.instagram.com/r74ndev/reels/",
-					"<span style='color:#FFFFFF'>You</span><span style='background-color:#FF0000;color:#FFFFFF'>Tube</span>": "https://www.youtube.com/@R74n/shorts?sub_confirmation=1"
-				};
-				// replace #moreSocial with a random social link (key=title, value=url)
-				if (Object.keys(socials).length > 0) {
-					var socialKeys = Object.keys(socials);
-					var randomSocial = socialKeys[Math.floor(Math.random() * socialKeys.length)];
-					document.getElementById("moreSocial").innerHTML = randomSocial;
-					document.getElementById("moreSocial").href = socials[randomSocial];
-				}
+
 			</script>
 		</div>
 		<div id="infoParent">
@@ -20893,8 +20712,6 @@ window.onload = function() {
 				<div class="menuTabs">
 					<button class="menuTab selected" onclick="handleTab(this)" data-tab="local" id="savesTabLocal">Local</button>
 					<button class="menuTab" onclick="handleTab(this); showFeaturedSaves();" data-tab="featured" id="savesTabFeatured">Featured</button>
-					<button class="menuTab" onclick="showOnlineWarning(() => {if (showingMenu !== 'saves') showSaves(); handleTab(this); showDiscordSaves()})" data-tab="discord" id="savesTabDiscord">Discord</button>
-					<button class="menuTab" onclick="if (window.showWorkshopSaves) showOnlineWarning(() => {if (showingMenu !== 'saves') showSaves(); handleTab(this); showWorkshopSaves()}); else handleTab(this);" data-tab="workshop" id="savesTabWorkshop">Steam</button>
 				</div>
 				<div class="menuTab selected" data-tab="local">
 					<div class="menuText" id="saveSlotList"></div>
@@ -20903,33 +20720,6 @@ window.onload = function() {
 				</div>
 				<div class="menuTab" data-tab="featured">
 					<div class="menuText" id="saveFeaturedList">Loading saves...</div>
-					<span class="menuBottomButton" onclick="window.open('https://github.com/R74nCom/Sandboxels-Featured-Saves/tree/main', '_blank').focus();">View Source</span>
-				</div>
-				<div class="menuTab" data-tab="workshop">
-					<span class="menuTopBar" style="display:none">
-						<input type="text" placeholder="Search..." id="workshopSearch">
-						<select id="workshopFilter">
-							<option value="" disabled selected>Filter...</option>
-							<option value="0">All Saves</option>
-						</select>
-					</span>
-					<div class="menuText" id="saveWorkshopList">
-						<div style="margin-top:1em">Get <a href="https://store.steampowered.com/app/3664820/Sandboxels/" target="_blank">Sandboxels on Steam</a> to browse saves and publish your own!</div>
-					</div>
-					<span class="menuBottomButton" onclick="openWorkshopPopup();" style="display:none" id="savesOpenWorkshop">Open Workshop</span>
-					<span class="menuBottomButton" onclick="window.open('https://store.steampowered.com/app/3664820/Sandboxels/', '_blank').focus();" id="savesGetOnSteam">Get on Steam</span>
-				</div>
-				<div class="menuTab" data-tab="discord" onscroll="handleDiscordScroll(this)">
-					<span class="menuTopBar">
-						<input type="text" placeholder="Search..." id="discordSearch" oninput="discordSearchChange();">
-						<select id="discordFilter" onchange="showDiscordSaves();">
-							<option value="" disabled selected>Filter...</option>
-							<option value="Popular">Popular</option>
-							<option value="Recent">Recent</option>
-						</select>
-					</span>
-					<div class="menuText" id="saveDiscordList">Loading saves...</div>
-					<!-- Discord join button removed for Pikabu Games distribution -->
 				</div>
 			</div>
 		</div>
@@ -21041,7 +20831,7 @@ window.onload = function() {
 							<option value="fire" id="setting-theme-fire">Fire</option>
 							<option value="juice" id="setting-theme-juice">Juice</option>
 							<option value="plant" id="setting-theme-plant">Plant</option>
-							<option value="steam" id="setting-theme-steam">Steam</option>
+							<option value="steam" id="setting-theme-steam">Пар</option>
 							<option value="water" id="setting-theme-water">Water</option>
 							<option value="plasma" id="setting-theme-plasma">Plasma</option>
 							<option value="snow" id="setting-theme-snow">Snow</option>
@@ -21196,29 +20986,6 @@ window.onload = function() {
 		document.getElementById("gameDiv").classList.add("standalone");
 		if (isMobile) {
 			document.getElementById("gameDiv").classList.add("mobile");
-		}
-		if (standaloneType === "discord") {
-			// document.getElementById("savesButton").style.display = "none";
-			// document.querySelector("#savesMenu .menuTabs").style.display = "none";
-			document.querySelector("#savesMenu div.menuTab[data-tab='local']").classList.remove("selected");
-			document.querySelector("#savesMenu div.menuTab[data-tab='discord']").classList.add("selected");
-			document.querySelector("#savesMenu button.menuTab[data-tab='local']").classList.remove("selected");
-			document.querySelector("#savesMenu button.menuTab[data-tab='discord']").classList.add("selected");
-			document.querySelectorAll("#savesMenu button.menuTab").forEach((e) => {
-				if (e.id !== "savesTabDiscord") e.style.display = "none";
-			})
-			document.getElementById("savesButton").addEventListener("click", showDiscordSaves);
-			document.getElementById("modsButton").style.display = "none";
-		}
-		if (standaloneType === "steam") {
-			// Hide scrollbars
-			document.head.insertAdjacentHTML("beforeend",`<style>::-webkit-scrollbar { display: none; }</style>`)
-			document.getElementById("setting-pixelsize-6w").value = "7w";
-			document.getElementById("setting-pixelsize-6w").innerText = document.getElementById("setting-pixelsize-6").innerText;
-			document.getElementById("setting-pixelsize-6").remove();
-			document.getElementById("setting-pixelsize-12").value = "12w";
-			document.getElementById("setting-pixelsize-8").value = "8w";
-			document.getElementById("setting-pixelsize-4").value = "5w";
 		}
 	}
 </script>
