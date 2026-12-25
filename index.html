@@ -17842,7 +17842,7 @@ behaviorRules = {
 					location.reload();
 					return;
 				}
-				autoResizeCanvas();
+				autoResizeRatio(9, 16);
 				focusGame();
 				return;
 			}
@@ -20222,7 +20222,7 @@ window.onload = function() {
 			layerCtx.imageSmoothingEnabled = false;
 		}
 	}
-	autoResizeCanvas(false);
+	autoResizeRatio(9, 16);
 
 	let bgSelect = document.querySelector('.multisetting[setting="bg"] select');
 	for (let key in canvasBackgrounds) {
@@ -20522,7 +20522,7 @@ window.onload = function() {
 		if (_pkResizeTimer) clearTimeout(_pkResizeTimer);
 		_pkResizeTimer = setTimeout(function() {
 			_pkResizeTimer = null;
-			autoResizeCanvas();
+			autoResizeRatio(9, 16);
 			logMessage("Размер окна изменён — сцена перестроена");
 		}, 250);
 	});
@@ -20840,7 +20840,7 @@ window.onload = function() {
 					</span>
 					<br>
 					<span setting="pixelsize" class="setting-span multisetting" title="Default: Medium">
-						<span id="settingLabel-pixelsize">Canvas Size</span> <select onchange="if(currentPixels.length && !confirm(langKey('gui.settingsReset','Reset Scene')+'?')){this.value=settings.pixelsize||'6';return;} setSetting('pixelsize',this.value); autoResizeCanvas();">
+						<span id="settingLabel-pixelsize">Canvas Size</span> <select onchange="if(currentPixels.length && !confirm(langKey('gui.settingsReset','Reset Scene')+'?')){this.value=settings.pixelsize||'6';return;} setSetting('pixelsize',this.value); autoResizeRatio(9, 16);">
 							<option value="12" id="setting-pixelsize-12">Tiny</option>
 							<option value="8" id="setting-pixelsize-8">Small</option>
 							<option value="6" id="setting-pixelsize-6" selected>Medium</option>
