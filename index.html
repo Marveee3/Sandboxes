@@ -17842,7 +17842,7 @@ behaviorRules = {
 					location.reload();
 					return;
 				}
-				autoResizeRatio(9, 16);
+				autoResizeCanvas();
 				focusGame();
 				return;
 			}
@@ -20164,8 +20164,9 @@ window.onload = function() {
 		var underDiv = document.getElementById("underDiv");
 		var underHeight = (underDiv && underDiv.offsetHeight > 0) ? underDiv.offsetHeight : 170;
 		// 12px — с запасом на рамку canvasDiv и его границы.
-		var availableWidth = Math.max(pixelSize, window.innerWidth - 8);
-		var availableHeight = Math.max(pixelSize * 10, window.innerHeight - underHeight - 12);
+		var gameDivEl = document.getElementById("gameDiv");
+		var availableWidth = Math.max(pixelSize, ((gameDivEl && gameDivEl.clientWidth) || window.innerWidth) - 8);
+		var availableHeight = Math.max(pixelSize * 10, ((gameDivEl && gameDivEl.clientHeight) || window.innerHeight) - underHeight - 12);
 
 		var newWidth = Math.floor(availableWidth / pixelSize) * pixelSize;
 		var newHeight = Math.floor(availableHeight / pixelSize) * pixelSize;
@@ -20222,7 +20223,7 @@ window.onload = function() {
 			layerCtx.imageSmoothingEnabled = false;
 		}
 	}
-	autoResizeRatio(9, 16);
+	autoResizeCanvas(false);
 
 	let bgSelect = document.querySelector('.multisetting[setting="bg"] select');
 	for (let key in canvasBackgrounds) {
@@ -20522,7 +20523,7 @@ window.onload = function() {
 		if (_pkResizeTimer) clearTimeout(_pkResizeTimer);
 		_pkResizeTimer = setTimeout(function() {
 			_pkResizeTimer = null;
-			autoResizeRatio(9, 16);
+			autoResizeCanvas();
 			logMessage("Размер окна изменён — сцена перестроена");
 		}, 250);
 	});
@@ -20840,7 +20841,7 @@ window.onload = function() {
 					</span>
 					<br>
 					<span setting="pixelsize" class="setting-span multisetting" title="Default: Medium">
-						<span id="settingLabel-pixelsize">Canvas Size</span> <select onchange="if(currentPixels.length && !confirm(langKey('gui.settingsReset','Reset Scene')+'?')){this.value=settings.pixelsize||'6';return;} setSetting('pixelsize',this.value); autoResizeRatio(9, 16);">
+						<span id="settingLabel-pixelsize">Canvas Size</span> <select onchange="if(currentPixels.length && !confirm(langKey('gui.settingsReset','Reset Scene')+'?')){this.value=settings.pixelsize||'6';return;} setSetting('pixelsize',this.value); autoResizeCanvas();">
 							<option value="12" id="setting-pixelsize-12">Tiny</option>
 							<option value="8" id="setting-pixelsize-8">Small</option>
 							<option value="6" id="setting-pixelsize-6" selected>Medium</option>
